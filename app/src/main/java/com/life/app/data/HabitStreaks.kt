@@ -45,26 +45,32 @@ object HabitStreaks {
         val streaks = forAll(data, today, zone)
         val active = data.habits.filter { !it.archived }
         val last = lastLogAt(data)
-        val source: List<Pair<String, Triple<String, String, HabitStreak>>> = if (active.isNotEmpty()) {
-            active.sortedWith(
-                compareByDescending<HabitDef> { last[it.id] ?: 0L }
-                    .thenBy { it.name.lowercase() }
-            ).map { habit ->
-                habit.id to Triple(
-                    habit.name,
-                    habit.icon.ifBlank { "•" },
-                    streaks[habit.id] ?: compute(emptySet(), today)
+        val listed = active.sortedWith(
+            compareByDescending<HabitDef> { last[it.id] ?: 0L }
+                .thenBy { it.name.lowercase() }
+        ).map { habit ->
+            TodayHabit(
+                habit.id,
+                habit.name,
+                habit.icon.ifBlank { "•" },
+                streaks[habit.id] ?: compute(emptySet(), today)
+            )
+        }
+        val present = listed.map { it.id }.toSet()
+        val archived = data.habits.filter { it.archived }.map { it.id }.toSet()
+        val checkIns = HabitCatalog.CHECK_INS.mapNotNull { cat ->
+            if (cat.id in present || cat.id in archived) {
+                null
+            } else {
+                TodayHabit(
+                    cat.id,
+                    cat.name,
+                    cat.icon,
+                    streaks[cat.id] ?: compute(emptySet(), today)
                 )
             }
-        } else {
-            val taken = data.habits.map { it.id }.toSet()
-            HabitCatalog.stillSuggested(data).filter { it.id !in taken }.take(8).map { cat ->
-                cat.id to Triple(cat.name, cat.icon, compute(emptySet(), today))
-            }
         }
-        return source.map { (id, row) ->
-            TodayHabit(id, row.first, row.second, row.third)
-        }
+        return listed + checkIns
     }
 
     fun toggleToday(

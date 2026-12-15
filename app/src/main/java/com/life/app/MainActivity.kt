@@ -1,5 +1,6 @@
 package com.life.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.life.app.data.GlancePlan
 import com.life.app.data.ThemeOptions
 import com.life.app.needle.CaptureRuntime
 import com.life.app.ui.LifeViewModel
@@ -24,8 +26,11 @@ import com.life.app.ui.TimelineScreen
 import com.life.app.ui.theme.LifeTheme
 
 class MainActivity : ComponentActivity() {
+    private val openReview = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openReview.value = intent.getBooleanExtra(GlancePlan.EXTRA_OPEN_REVIEW, false)
         CaptureRuntime.initContext(this)
         enableEdgeToEdge()
         setContent {
@@ -40,6 +45,7 @@ class MainActivity : ComponentActivity() {
             }
 
             var settings by remember { mutableStateOf(false) }
+            val review by openReview
 
             LifeTheme(
                 backgroundId = data.backgroundMode,
@@ -52,11 +58,24 @@ class MainActivity : ComponentActivity() {
                         TimelineScreen(
                             data = data,
                             vm = vm,
-                            onOpenSettings = { settings = true }
+                            onOpenSettings = { settings = true },
+                            openReview = review,
+                            onReviewClosed = {
+                                openReview.value = false
+                                intent.removeExtra(GlancePlan.EXTRA_OPEN_REVIEW)
+                            }
                         )
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(GlancePlan.EXTRA_OPEN_REVIEW, false)) {
+            openReview.value = true
         }
     }
 }

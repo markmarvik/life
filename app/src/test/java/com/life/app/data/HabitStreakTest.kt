@@ -106,6 +106,35 @@ class HabitStreakTest {
                 log("b", "h2", today.minusDays(1))
             )
         )
-        assertEquals(listOf("h2", "h1"), HabitStreaks.todayRow(data, today, zone).map { it.id })
+        assertEquals(
+            listOf("h2", "h1", "cat_read", "cat_strength", "cat_no_smoking"),
+            HabitStreaks.todayRow(data, today, zone).map { it.id }
+        )
+    }
+
+    @Test
+    fun toggleNoSmokingOnThenOffRemovesToday() {
+        var data = HabitStreaks.toggleToday(AppData(), "cat_no_smoking", at(today, 8), zone)
+        assertEquals("No smoking", data.habits.single().name)
+        assertEquals(1, data.events.size)
+        assertTrue(streak(data, "cat_no_smoking").loggedToday)
+        data = HabitStreaks.toggleToday(data, "cat_no_smoking", at(today, 12), zone)
+        assertTrue(data.events.isEmpty())
+        assertFalse(streak(data, "cat_no_smoking").loggedToday)
+    }
+
+    @Test
+    fun emptyTodayCountsNoSmokingFromYesterday() {
+        val yesterday = today.minusDays(1)
+        val data = AppData(
+            habits = listOf(HabitDef("cat_no_smoking", "No smoking")),
+            events = listOf(
+                log("a", "cat_no_smoking", yesterday.minusDays(1)),
+                log("b", "cat_no_smoking", yesterday)
+            )
+        )
+        val streak = streak(data, "cat_no_smoking")
+        assertFalse(streak.loggedToday)
+        assertEquals(2, streak.current)
     }
 }

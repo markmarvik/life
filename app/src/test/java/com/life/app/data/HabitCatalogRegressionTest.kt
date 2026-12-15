@@ -26,6 +26,18 @@ class HabitCatalogRegressionTest {
     }
 
     @Test
+    fun readingGymAndNoSmokingAreTheCheckIns() {
+        assertEquals(
+            listOf("cat_read", "cat_strength", "cat_no_smoking"),
+            HabitCatalog.CHECK_INS.map { it.id }
+        )
+        assertEquals("Read before bed", HabitCatalog.CHECK_INS[0].name)
+        assertEquals("Strength training", HabitCatalog.CHECK_INS[1].name)
+        assertEquals("No smoking", HabitCatalog.CHECK_INS[2].name)
+        assertEquals("10\u201320 pages.", HabitCatalog.byId("cat_read")?.why)
+    }
+
+    @Test
     fun eveningHygieneIsNotASeparateHabit() {
         assertFalse(HabitCatalog.ALL.any { it.id.contains("evening", ignoreCase = true) })
         assertFalse(HabitCatalog.ALL.any { it.name.contains("hygiene", ignoreCase = true) })

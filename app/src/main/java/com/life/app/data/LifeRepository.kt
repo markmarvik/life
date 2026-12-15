@@ -8,11 +8,16 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.Locale
 
 val Context.lifeDataStore: DataStore<Preferences> by preferencesDataStore(name = "life_prefs")
+
+object AppDataLock {
+    val mutex = Mutex()
+}
 
 object DataLoadDiagnostics {
     const val CORRUPT_FILE = "corrupt_app_data_backup.json"

@@ -20,7 +20,8 @@ enum HabitCatalog {
         CatalogHabit(id: "cat_stretch", name: "Stand / stretch break", icon: "🧍", why: "Undo sitting."),
         CatalogHabit(id: "cat_move", name: "Move your body", icon: "🚶", why: "20+ min walk or exercise."),
         CatalogHabit(id: "cat_strength", name: "Strength training", icon: "🏋️", why: "Weights, bodyweight, or gym."),
-        CatalogHabit(id: "cat_read", name: "Read before bed", icon: "📖", why: "Calm input, not scroll."),
+        CatalogHabit(id: "cat_read", name: "Read before bed", icon: "📖", why: "10\u{2013}20 pages."),
+        CatalogHabit(id: "cat_no_smoking", name: "No smoking", icon: "🚭", why: "Leave it for today."),
         CatalogHabit(id: "cat_gratitude", name: "Gratitude / 3 things", icon: "🙏", why: "Evening review."),
         CatalogHabit(id: "cat_no_screens", name: "No screens wind-down", icon: "📵", why: "Protect melatonin.")
     ]
