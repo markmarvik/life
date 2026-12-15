@@ -7,11 +7,20 @@ import java.time.ZoneId
 object DayGlance {
     const val REVIEW_TAG = "review"
 
+    const val SKIP_TAG = "skip"
+
+    fun skippedIds(data: AppData, today: LocalDate, zone: ZoneId): Set<String> =
+        data.events.filter {
+            it.kind == EventKind.NOTE && SKIP_TAG in it.tags &&
+                Instant.ofEpochMilli(it.createdAt).atZone(zone).toLocalDate() == today
+        }.mapNotNull { it.habitId }.toSet()
+
     fun openLines(data: AppData, today: LocalDate, zone: ZoneId): List<String> {
+        val skipped = skippedIds(data, today, zone)
         val habits = HabitStreaks.todayRow(data, today, zone)
-            .filter { !it.streak.loggedToday }
+            .filter { !it.streak.loggedToday && it.id !in skipped }
             .map { it.name }
-        val wants = WantDomain.upcoming(data, today).map { it.body }
+        val wants = WantDomain.upcoming(data, today).filter { it.id !in skipped }.map { it.body }
         return habits + wants
     }
 

@@ -267,6 +267,113 @@ class WatchAppSessionTest {
         assertFalse(side.contains("secret"))
     }
 
+
+    @Test
+    fun todayMarksCheckInGroupAndSkippedFlag() {
+        val result = body(session().handle(AppData(), device, payload("today", buildJsonObject {}), now).reply!!)["result"]!!.jsonObject
+        val habits = result["habits"]!!.jsonObjectList()
+        assertEquals(listOf("checkin", "checkin", "checkin"), habits.map { it["group"]!!.jsonPrimitive.content })
+        assertTrue(habits.all { !it["skipped"]!!.jsonPrimitive.boolean })
+    }
+
+    @Test
+    fun reviewListsHabitsAndWantsWithEveningHour() {
+        val result = body(session().handle(AppData(), device, payload("review", buildJsonObject {}), now).reply!!)["result"]!!.jsonObject
+        assertEquals(21, result["hour"]!!.jsonPrimitive.int)
+        assertFalse(result["reviewed"]!!.jsonPrimitive.boolean)
+        assertEquals(3, result["habits"]!!.jsonObjectList().size)
+    }
+
+    @Test
+    fun skipIsIdempotentAndShowsInTodayAndReview() {
+        val ids = MemoryClientIdStore()
+        val s = session(ids)
+        val params = buildJsonObject {
+            put("id", "cat_read")
+            put("clientId", "skip-1")
+        }
+        val first = s.handle(AppData(), device, payload("skip", params), now)
+        assertTrue(first.reply != null)
+        val again = s.handle(first.data, device, payload("skip", params), now)
+        assertEquals(first.data.events.size, again.data.events.size)
+        val todayResult = body(s.handle(again.data, device, payload("today", buildJsonObject {}), now).reply!!)["result"]!!.jsonObject
+        val read = todayResult["habits"]!!.jsonObjectList().first { it["id"]!!.jsonPrimitive.content == "cat_read" }
+        assertTrue(read["skipped"]!!.jsonPrimitive.boolean)
+        val review = body(s.handle(again.data, device, payload("review", buildJsonObject {}), now).reply!!)["result"]!!.jsonObject
+        assertTrue(review["habits"]!!.jsonObjectList().first { it["id"]!!.jsonPrimitive.content == "cat_read" }["skipped"]!!.jsonPrimitive.boolean)
+        assertEquals(listOf("Strength training", "No smoking"), com.life.app.data.DayGlance.openLines(again.data, today, zone))
+    }
+
+    @Test
+    fun doneMarksHabitWithoutTogglingItOff() {
+        val s = session()
+        val params = buildJsonObject {
+            put("id", "cat_strength")
+            put("clientId", "done-1")
+        }
+        val first = s.handle(AppData(), device, payload("done", params), now)
+        val second = s.handle(first.data, device, payload("done", buildJsonObject {
+            put("id", "cat_strength")
+            put("clientId", "done-2")
+        }), now)
+        val habits = body(s.handle(second.data, device, payload("today", buildJsonObject {}), now).reply!!)["result"]!!.jsonObject["habits"]!!.jsonObjectList()
+        assertTrue(habits.first { it["id"]!!.jsonPrimitive.content == "cat_strength" }["done"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun doneCompletesAnOpenWant() {
+        val data = AppData(
+            events = listOf(
+                LifeEvent(
+                    id = "w1",
+                    kind = EventKind.NOTE,
+                    createdAt = now,
+                    body = "Call home",
+                    dueDate = today.toString(),
+                    isWant = true,
+                    wantStatus = WantStatus.OPEN
+                )
+            )
+        )
+        val outcome = session().handle(data, device, payload("done", buildJsonObject {
+            put("id", "w1")
+            put("clientId", "done-w")
+        }), now)
+        assertEquals(WantStatus.DONE, outcome.data.events.first { it.id == "w1" }.wantStatus)
+    }
+
+    @Test
+    fun submitWithoutTextMarksReviewedOnce() {
+        val s = session()
+        val params = buildJsonObject { put("clientId", "review-1") }
+        val first = s.handle(AppData(), device, payload("submit", params), now)
+        assertTrue(body(first.reply!!)["result"]!!.jsonObject["reviewed"]!!.jsonPrimitive.boolean)
+        val second = s.handle(first.data, device, payload("submit", params), now)
+        assertEquals(first.data.events.size, second.data.events.size)
+        val review = body(s.handle(second.data, device, payload("review", buildJsonObject {}), now).reply!!)["result"]!!.jsonObject
+        assertTrue(review["reviewed"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun queueAppliesSkipAndDone() {
+        val items = buildJsonArray {
+            add(buildJsonObject {
+                put("clientId", "q-skip")
+                put("op", "skip")
+                put("id", "cat_no_smoking")
+            })
+            add(buildJsonObject {
+                put("clientId", "q-done")
+                put("op", "done")
+                put("id", "cat_read")
+            })
+        }
+        val outcome = session().handle(AppData(), device, payload("queue", buildJsonObject { put("items", items) }), now)
+        val habits = body(session().handle(outcome.data, device, payload("today", buildJsonObject {}), now).reply!!)["result"]!!.jsonObject["habits"]!!.jsonObjectList()
+        assertTrue(habits.first { it["id"]!!.jsonPrimitive.content == "cat_no_smoking" }["skipped"]!!.jsonPrimitive.boolean)
+        assertTrue(habits.first { it["id"]!!.jsonPrimitive.content == "cat_read" }["done"]!!.jsonPrimitive.boolean)
+    }
+
     private fun session(
         ids: ClientIdStore = MemoryClientIdStore(),
         sttOn: Boolean = false,
