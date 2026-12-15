@@ -154,7 +154,5 @@ export function oggPackets(u) {
 export function voiceAudio(raw) {
   const u = asBytes(raw)
   if (!isOgg(u)) return u
-  const packets = oggPackets(u)
-  if (!packets || packets.length !== 3) return u
-  return packets[2]
+  return u
 }

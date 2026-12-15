@@ -11,14 +11,13 @@ test('utf8 matches node encoding', () => {
   }
 })
 
-test('ogg with one audio packet yields that raw opus packet', () => {
+test('ogg is sent whole so the phone can decode every packet', () => {
   const packets = oggPackets(new Uint8Array(onePacketOgg))
   assert.equal(packets.length, 3)
   assert.equal(Buffer.from(packets[0].subarray(0, 8)).toString(), 'OpusHead')
   assert.equal(Buffer.from(packets[1].subarray(0, 8)).toString(), 'OpusTags')
   const audio = voiceAudio(new Uint8Array(onePacketOgg))
-  assert.deepEqual([...audio], [...packets[2]])
-  assert.equal(audio.length, 449)
+  assert.deepEqual([...audio], [...onePacketOgg])
 })
 
 test('non ogg audio passes through', () => {

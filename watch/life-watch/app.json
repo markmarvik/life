@@ -12,7 +12,10 @@
     "vender": "zepp",
     "description": "Life watch companion"
   },
-  "permissions": ["device:os.local_storage"],
+  "permissions": [
+    "device:os.local_storage",
+    "device:os.mic"
+  ],
   "runtime": {
     "apiVersion": {
       "compatible": "4.0",
@@ -25,7 +28,10 @@
       "module": {
         "page": {
           "pages": [
-            "page/index"
+            "page/index",
+            "page/review",
+            "page/memo",
+            "page/status"
           ]
         }
       },
