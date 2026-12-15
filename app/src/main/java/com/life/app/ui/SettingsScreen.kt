@@ -55,6 +55,10 @@ import com.life.app.data.AppData
 import com.life.app.data.Money
 import com.life.app.data.ThemeOptions
 import com.life.app.needle.CaptureRuntime
+import com.life.app.watch.WatchCompanion
+import com.life.app.watch.WatchCompanionPrefs
+import com.life.app.watch.WatchCompanionSettings
+import com.life.app.watch.WatchProtocol
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -77,6 +81,10 @@ fun SettingsScreen(
     }
     var currency by remember(data.currencyCode) { mutableStateOf(data.currencyCode) }
     var status by remember { mutableStateOf<String?>(null) }
+    val watch by WatchCompanionPrefs.flow(context).collectAsStateWithLifecycle(
+        WatchCompanionSettings(false, "")
+    )
+    var deviceText by remember(watch.device) { mutableStateOf(watch.device) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -220,6 +228,59 @@ fun SettingsScreen(
             ) {
                 Text(if (needleReady && sttReady) "Re-check voice pack" else "Install Needle + Whisper")
             }
+
+            Spacer(Modifier.height(24.dp))
+            Section("Watch")
+            Text(
+                "Bip Max can log check-ins and memos through Gadgetbridge. Off until you turn this on.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Bip Max companion", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = watch.enabled,
+                    onCheckedChange = { enabled ->
+                        scope.launch {
+                            val mac = deviceText.trim().uppercase()
+                            WatchCompanionPrefs.update(
+                                context,
+                                enabled = enabled,
+                                device = mac.takeIf { WatchProtocol.isDeviceAddress(it) }
+                            )
+                            if (enabled) WatchCompanion.bindIfEnabled(context)
+                        }
+                    }
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = deviceText,
+                onValueChange = { deviceText = it.uppercase().take(17) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Watch MAC") },
+                singleLine = true,
+                placeholder = { Text("AA:BB:CC:DD:EE:FF") }
+            )
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    scope.launch {
+                        WatchCompanionPrefs.update(context, device = deviceText)
+                        WatchCompanion.bindIfEnabled(context)
+                        status = if (WatchProtocol.isDeviceAddress(deviceText.trim().uppercase())) {
+                            "Watch saved"
+                        } else {
+                            "MAC needs uppercase hex, like AA:BB:CC:DD:EE:FF"
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Save watch") }
 
             Spacer(Modifier.height(24.dp))
             Section("Reminders")

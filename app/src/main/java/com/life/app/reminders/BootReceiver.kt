@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.life.app.data.AndroidLifeRepository
+import com.life.app.watch.WatchCompanion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -19,7 +20,8 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val data = AndroidLifeRepository(app).appDataFlow.first()
-                WantScheduler.scheduleAll(app, data)
+                LifeAlarms.schedule(app, data)
+                WatchCompanion.bindIfEnabled(app)
             } finally {
                 pending.finish()
             }

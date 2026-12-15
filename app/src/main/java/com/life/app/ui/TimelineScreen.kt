@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.dp
 import com.life.app.data.AppData
 import com.life.app.data.DataLoadDiagnostics
+import com.life.app.data.DayGlance
 import com.life.app.data.EventKind
 import com.life.app.data.HabitDef
 import com.life.app.data.HabitDomain
@@ -81,7 +83,9 @@ sealed interface CaptureUi {
 fun TimelineScreen(
     data: AppData,
     vm: LifeViewModel,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    openReview: Boolean = false,
+    onReviewClosed: () -> Unit = {}
 ) {
     val haptics = rememberHaptics()
     val context = LocalContext.current
@@ -94,6 +98,9 @@ fun TimelineScreen(
     val notifPerm = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
+    LaunchedEffect(Unit) {
+        maybeAskNotifications(context, notifPerm)
+    }
 
     val filtered = remember(data.events, filter) {
         when (filter) {
@@ -404,6 +411,19 @@ fun TimelineScreen(
                 capture = CaptureUi.Hidden
             },
             onDismiss = { capture = CaptureUi.Hidden }
+        )
+    }
+    if (openReview) {
+        val snapshot = DayGlance.review(data, LocalDate.now(), ZoneId.systemDefault())
+        ReviewSheet(
+            habits = snapshot.habits,
+            wants = snapshot.wants,
+            onSave = { text ->
+                haptics.success()
+                vm.logReview(text)
+                onReviewClosed()
+            },
+            onDismiss = onReviewClosed
         )
     }
 }

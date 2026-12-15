@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.life.app.data.AndroidLifeRepository
 import com.life.app.data.AppData
+import com.life.app.data.AppDataLock
+import com.life.app.data.DayGlance
 import com.life.app.data.EventKind
 import com.life.app.data.HabitCatalog
 import com.life.app.data.HabitDef
@@ -31,14 +33,14 @@ import com.life.app.data.withHabit
 import com.life.app.data.withPayee
 import com.life.app.data.withTag
 import com.life.app.data.withoutEvent
-import com.life.app.reminders.WantScheduler
+import com.life.app.reminders.LifeAlarms
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -47,8 +49,6 @@ class LifeViewModel(
     private val repository: LifeRepository,
     private val appContext: Context? = null
 ) : ViewModel() {
-
-    private val mutex = Mutex()
 
     val appData: StateFlow<AppData> = repository.appDataFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AndroidLifeRepository.defaultData())
@@ -196,6 +196,14 @@ class LifeViewModel(
         mutate { it.withoutEvent(id) }
     }
 
+    fun logReview(body: String) {
+        val text = body.trim()
+        if (text.isEmpty()) return
+        val id = newId()
+        val now = System.currentTimeMillis()
+        mutate { DayGlance.withReview(it, text, now, id) }
+    }
+
     fun updateSettings(
         openingBalanceMinor: Long? = null,
         currencyCode: String? = null,
@@ -228,7 +236,7 @@ class LifeViewModel(
     fun sharePlainExport(context: Context, onDone: (Result<Unit>) -> Unit = {}) {
         viewModelScope.launch {
             val result = runCatching {
-                val snapshot = mutex.withLock { appData.value }
+                val snapshot = AppDataLock.mutex.withLock { repository.appDataFlow.first() }
                 val file = withContext(Dispatchers.IO) {
                     ExportFiles.write(context.applicationContext, snapshot)
                 }
@@ -251,9 +259,9 @@ class LifeViewModel(
                     } ?: error("Could not read file")
                 }
                 val parsed = repository.decodeBackupJson(text)
-                mutex.withLock {
+                AppDataLock.mutex.withLock {
                     repository.saveData(parsed)
-                    appContext?.let { WantScheduler.scheduleAll(it, parsed) }
+                    appContext?.let { LifeAlarms.schedule(it, parsed) }
                 }
             }
             onDone(result.map { })
@@ -262,11 +270,11 @@ class LifeViewModel(
 
     private fun mutate(block: (AppData) -> AppData) {
         viewModelScope.launch {
-            mutex.withLock {
-                val next = block(appData.value)
+            AppDataLock.mutex.withLock {
+                val next = block(repository.appDataFlow.first())
                 repository.saveData(next)
                 val ctx = appContext
-                if (ctx != null) WantScheduler.scheduleAll(ctx, next)
+                if (ctx != null) LifeAlarms.schedule(ctx, next)
             }
         }
     }

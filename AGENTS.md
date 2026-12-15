@@ -5,11 +5,13 @@ A timeline of past events: Habits, Notes, Finances.
 Local-first (JSON on device). No accounts, cloud, ads, or Steady import.
 
 This is not a Steady fork. Do not add planner, due lists, skip, streaks as
-scores, groups, widgets, wearables, Deep Work, Path, or LAN web.
+scores, groups, widgets, Deep Work, Path, or LAN web. The only wearable
+is the BIP Max logging companion in the product rules.
 
 ## Product rules
 
 - Habits are log-when-you-do-it. No schedule, skip, or due list.
+- A BIP Max companion that only logs and reminds through Gadgetbridge is allowed. Do not add Steady-style wearable sync, health metrics, or Path.
 - The main screen lists habits. Tap one to mark today done; tap again undoes today. Current and best streaks count consecutive calendar days with a log. If today is still empty, the current run is counted from yesterday so it stays open until the day ends. That is not a score.
 - **Share export** writes `life-export.json` and `life-export.md` in the external files dir and shares the JSON. Format: `docs/EXPORT.md`. This is not the full backup.
 - Long-press a habit (picker or timeline row), including premade catalog

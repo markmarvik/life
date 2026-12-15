@@ -25,9 +25,16 @@ object HabitCatalog {
         CatalogHabit("cat_stretch", "Stand / stretch break", "🧍", "Undo sitting."),
         CatalogHabit("cat_move", "Move your body", "🚶", "20+ min walk or exercise."),
         CatalogHabit("cat_strength", "Strength training", "🏋️", "Weights, bodyweight, or gym."),
-        CatalogHabit("cat_read", "Read before bed", "📖", "Calm input, not scroll."),
+        CatalogHabit("cat_read", "Read before bed", "📖", "10\u201320 pages."),
+        CatalogHabit("cat_no_smoking", "No smoking", "🚭", "Leave it for today."),
         CatalogHabit("cat_gratitude", "Gratitude / 3 things", "🙏", "Evening review."),
         CatalogHabit("cat_no_screens", "No screens wind-down", "📵", "Protect melatonin.")
+    )
+
+    val CHECK_INS: List<CatalogHabit> = listOf(
+        ALL.first { it.id == "cat_read" },
+        ALL.first { it.id == "cat_strength" },
+        ALL.first { it.id == "cat_no_smoking" }
     )
 
     fun byId(id: String): CatalogHabit? = ALL.firstOrNull { it.id == id }

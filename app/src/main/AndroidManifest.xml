@@ -17,6 +17,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:name=".LifeApp"
         android:theme="@style/Theme.Life">
 
         <provider
@@ -32,6 +33,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:label="@string/app_name"
             android:theme="@style/Theme.Life"
             android:windowSoftInputMode="adjustResize">
@@ -45,6 +47,22 @@
             android:name=".reminders.WantReceiver"
             android:enabled="true"
             android:exported="false" />
+
+        <receiver
+            android:name=".reminders.GlanceReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name=".watch.WatchAppReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="nodomain.freeyourgadget.gadgetbridge.action.WATCH_APP_MESSAGE" />
+                <action android:name="nodomain.freeyourgadget.gadgetbridge.action.WATCH_APP_VOICE_RECORDING" />
+                <action android:name="nodomain.freeyourgadget.gadgetbridge.action.WATCH_APP_VOICE_TEXT" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".reminders.BootReceiver"
