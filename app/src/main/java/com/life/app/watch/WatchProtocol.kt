@@ -11,7 +11,7 @@ import kotlinx.serialization.json.put
 import java.util.Base64
 
 object WatchProtocol {
-    const val GADGETBRIDGE_PACKAGE = "nodomain.freeyourgadget.gadgetbridge.markdev"
+    const val GADGETBRIDGE_PACKAGE = "nodomain.freeyourgadget.gadgetbridge.nightly.life"
     const val ACTION_MESSAGE = "nodomain.freeyourgadget.gadgetbridge.action.WATCH_APP_MESSAGE"
     const val ACTION_VOICE = "nodomain.freeyourgadget.gadgetbridge.action.WATCH_APP_VOICE_RECORDING"
     const val ACTION_VOICE_TEXT = "nodomain.freeyourgadget.gadgetbridge.action.WATCH_APP_VOICE_TEXT"

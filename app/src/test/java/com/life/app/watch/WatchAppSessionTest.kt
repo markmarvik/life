@@ -33,7 +33,7 @@ class WatchAppSessionTest {
 
     @Test
     fun contractMatchesGadgetbridgeMarkDev() {
-        assertEquals("nodomain.freeyourgadget.gadgetbridge.markdev", WatchProtocol.GADGETBRIDGE_PACKAGE)
+        assertEquals("nodomain.freeyourgadget.gadgetbridge.nightly.life", WatchProtocol.GADGETBRIDGE_PACKAGE)
         assertEquals("nodomain.freeyourgadget.gadgetbridge.action.WATCH_APP_MESSAGE", WatchProtocol.ACTION_MESSAGE)
         assertEquals(
             "nodomain.freeyourgadget.gadgetbridge.action.WATCH_APP_VOICE_RECORDING",
